@@ -1,0 +1,14 @@
+import { InputHTMLAttributes, TextareaHTMLAttributes, SelectHTMLAttributes } from "react";
+import { Eye, EyeOff } from "lucide-react";
+import { useId, useState } from "react";
+
+export function FieldError({ children }: { children?: React.ReactNode }) { return children ? <p className="mt-1.5 text-sm text-red-600">{children}</p> : null; }
+export function Input({ label, error, className = "", ...props }: InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }) {
+  const id = useId(); return <div><label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label><input id={id} className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 ${error ? "border-red-400" : "border-slate-300"} ${className}`} {...props}/><FieldError>{error}</FieldError></div>;
+}
+export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string }) {
+  const [visible, setVisible] = useState(false); const id = useId(); const { label, error, className = "", ...inputProps } = props;
+  return <div><label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label><div className="relative"><input id={id} type={visible ? "text" : "password"} className={`min-h-11 w-full rounded-lg border bg-white px-3 py-2 pr-11 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 ${error ? "border-red-400" : "border-slate-300"} ${className}`} {...inputProps}/><button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? "Hide password" : "Show password"} className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-700">{visible ? <EyeOff className="h-4 w-4"/> : <Eye className="h-4 w-4"/>}</button></div><FieldError>{error}</FieldError></div>;
+}
+export function Select({ label, className = "", ...props }: SelectHTMLAttributes<HTMLSelectElement> & { label?: string }) { const id = useId(); return <div><label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label><select id={id} className={`min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 ${className}`} {...props}/></div>; }
+export function Textarea({ label, className = "", ...props }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string }) { const id = useId(); return <div><label htmlFor={id} className="mb-1.5 block text-sm font-medium text-slate-700">{label}</label><textarea id={id} className={`min-h-24 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-100 ${className}`} {...props}/></div>; }

@@ -3,8 +3,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
@@ -26,13 +27,14 @@ model User {
   passwordHash String
   name         String
   role         Role     @default(EMPLOYEE)
-  active       Boolean  @default(true)
+  isActive     Boolean  @default(true) @map("active")
   managerId    String?
   manager      User?    @relation("UserManager", fields: [managerId], references: [id])
   reports      User[]   @relation("UserManager")
   requests     LeaveRequest[] @relation("Requester")
   reviews      LeaveRequest[] @relation("Reviewer")
   balances     LeaveBalance[]
+  passwordTokens PasswordToken[]
   auditLogs    AuditLog[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -52,6 +54,25 @@ model LeaveRequest {
   reviewedAt DateTime?
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
+}
+
+model PasswordToken {
+  id        String      @id @default(cuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String
+  type      PasswordTokenType
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  @@index([tokenHash])
+  @@index([userId])
+}
+
+enum PasswordTokenType {
+  INVITE
+  RESET
 }
 
 model LeaveBalance {

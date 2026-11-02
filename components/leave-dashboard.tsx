@@ -1,14 +1,102 @@
 "use client";
-import { useEffect, useState } from "react";
-import { leaveRequestSchema } from "@/lib/shared/validation";
 
-type Leave = { id: string; leaveType: string; startDate: string; endDate: string; status: string; reason: string; user?: { name: string } };
-export default function LeaveDashboard({ role }: { role: "ADMIN" | "MANAGER" | "EMPLOYEE" }) {
-  const [leaves, setLeaves] = useState<Leave[]>([]); const [error, setError] = useState("");
-  async function load() { const res = await fetch("/api/leave-requests", { cache: "no-store" }); if (res.ok) setLeaves((await res.json()).requests); }
-  useEffect(() => { void load(); }, []);
-  async function create(event: React.FormEvent<HTMLFormElement>) { event.preventDefault(); setError(""); const form = new FormData(event.currentTarget); const input = { leaveType: form.get("leaveType"), startDate: form.get("startDate"), endDate: form.get("endDate"), reason: form.get("reason") }; const parsed = leaveRequestSchema.safeParse(input); if (!parsed.success) { setError(parsed.error.issues[0]?.message || "Invalid request"); return; } const res = await fetch("/api/leave-requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed.data) }); if (!res.ok) setError("Could not submit leave request"); else { (event.currentTarget).reset(); await load(); } }
-  async function review(id: string, action: "approve" | "reject") { await fetch(`/api/leave-requests/${id}/${action}`, { method: "POST" }); await load(); }
-  async function logout() { await fetch("/api/auth/logout", { method: "POST" }); window.location.href = "/login"; }
-  return <main className="min-h-screen p-6 md:p-10"><div className="mx-auto max-w-5xl"><header className="mb-8 flex items-center justify-between"><div><h1 className="text-3xl font-bold text-slate-900">Leave Dashboard</h1><p className="mt-1 text-slate-600">Role: {role}</p></div><button onClick={logout} className="rounded bg-slate-800 px-4 py-2 text-sm text-white">Logout</button></header>{role !== "EMPLOYEE" && <a href="/admin/users" className="mb-6 inline-block rounded bg-blue-600 px-4 py-2 text-white">Manage users</a>}<section className="mb-8 rounded-xl bg-white p-6 shadow"><h2 className="mb-4 text-xl font-semibold">Request leave</h2>{error && <p className="mb-3 text-sm text-red-600">{error}</p>}<form onSubmit={create} className="grid gap-3 md:grid-cols-4"><select name="leaveType" className="rounded border p-2"><option>ANNUAL</option><option>SICK</option><option>PERSONAL</option><option>UNPAID</option></select><input name="startDate" type="date" required className="rounded border p-2"/><input name="endDate" type="date" required className="rounded border p-2"/><input name="reason" placeholder="Reason" required className="rounded border p-2 md:col-span-3"/><button className="rounded bg-blue-600 px-4 py-2 font-medium text-white">Submit</button></form></section><section className="rounded-xl bg-white shadow overflow-hidden"><table className="w-full text-left"><thead className="bg-slate-100"><tr><th className="p-4">Type</th><th className="p-4">Dates</th><th className="p-4">Status</th>{role !== "EMPLOYEE" && <th className="p-4">Employee</th>}<th className="p-4">Actions</th></tr></thead><tbody>{leaves.map((leave)=><tr key={leave.id} className="border-t"><td className="p-4">{leave.leaveType}</td><td className="p-4">{new Date(leave.startDate).toLocaleDateString()} - {new Date(leave.endDate).toLocaleDateString()}</td><td className="p-4">{leave.status}</td>{role !== "EMPLOYEE" && <td className="p-4">{leave.user?.name}</td>}<td className="p-4">{role !== "EMPLOYEE" && leave.status === "PENDING" && <><button onClick={()=>review(leave.id,"approve")} className="mr-2 rounded bg-green-600 px-3 py-1 text-white">Approve</button><button onClick={()=>review(leave.id,"reject")} className="rounded bg-red-600 px-3 py-1 text-white">Reject</button></>}</td></tr>)}</tbody></table>{leaves.length === 0 && <p className="p-6 text-center text-slate-500">No leave requests.</p>}</section></div></main>;
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { CalendarCheck2, CalendarClock, CircleCheck, CircleX, Inbox, Plus } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "./ui/button";
+import { Badge, Card, EmptyState, Skeleton } from "./ui/primitives";
+
+type Leave = {
+  id: string;
+  leaveType: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+};
+
+export default function LeaveDashboard({ role: _role }: { role: string }) {
+  const [leaves, setLeaves] = useState<Leave[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    void fetch("/api/leave-requests?page=1&pageSize=50", { cache: "no-store" })
+      .then(async (response) => {
+        if (!response.ok) {
+          toast.error("Could not load your dashboard");
+          return;
+        }
+        const data = await response.json();
+        setLeaves(data.requests || []);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const counts = {
+    total: leaves.length,
+    pending: leaves.filter((item) => item.status === "PENDING").length,
+    approved: leaves.filter((item) => item.status === "APPROVED").length,
+    rejected: leaves.filter((item) => item.status === "REJECTED").length,
+  };
+
+  const cards = [
+    { label: "Total", value: counts.total, icon: CalendarClock, color: "bg-indigo-50 text-indigo-600" },
+    { label: "Pending", value: counts.pending, icon: CalendarClock, color: "bg-amber-50 text-amber-600" },
+    { label: "Approved", value: counts.approved, icon: CircleCheck, color: "bg-green-50 text-green-600" },
+    { label: "Rejected", value: counts.rejected, icon: CircleX, color: "bg-red-50 text-red-600" },
+  ];
+
+  if (loading) {
+    return (
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Skeleton className="h-28" /><Skeleton className="h-28" />
+        <Skeleton className="h-28" /><Skeleton className="h-28" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Employee dashboard</h1>
+          <p className="mt-1 text-sm text-slate-500">Your leave overview and recent requests.</p>
+        </div>
+        <Link href="/dashboard/apply"><Button><Plus className="h-4 w-4" />Apply for leave</Button></Link>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map(({ label, value, icon: Icon, color }) => (
+          <Card key={label} className="p-5">
+            <div className="flex items-center justify-between">
+              <div><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold text-slate-900">{value}</p></div>
+              <div className={`flex h-11 w-11 items-center justify-center rounded-xl ${color}`}><Icon className="h-5 w-5" /></div>
+            </div>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="overflow-hidden">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+          <h2 className="font-semibold text-slate-900">Recent requests</h2>
+          <Link href="/dashboard/history" className="text-sm font-semibold text-indigo-600">View history</Link>
+        </div>
+        {leaves.length === 0 ? (
+          <EmptyState title="No leave requests yet" description="Submit your first leave request to get started." icon={<Inbox className="h-10 w-10" />} />
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {leaves.slice(0, 5).map((leave) => (
+              <div key={leave.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><CalendarCheck2 className="h-5 w-5" /></div>
+                  <div><p className="font-semibold text-slate-900">{leave.leaveType} leave</p><p className="text-sm text-slate-500">{new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()}</p></div>
+                </div>
+                <Badge status={leave.status} />
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </div>
+  );
 }

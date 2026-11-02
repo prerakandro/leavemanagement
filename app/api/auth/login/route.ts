@@ -9,7 +9,7 @@ export async function POST(request: Request) {
   const parsed = loginSchema.safeParse(await request.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid credentials" }, { status: 400 });
   const user = await prisma.user.findUnique({ where: { email: parsed.data.email } });
-  if (!user || !user.active || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
+  if (!user || !user.isActive || !(await verifyPassword(parsed.data.password, user.passwordHash))) {
     return NextResponse.json({ error: "Invalid credentials" }, { status: 401 });
   }
   const session = await getSession();

@@ -1,0 +1,3 @@
+"use client";
+import { RotateCcw } from "lucide-react";
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) { return <main className="flex min-h-screen items-center justify-center bg-slate-50 p-6"><div className="max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center shadow-sm"><h1 className="text-2xl font-bold text-slate-900">Something went wrong</h1><p className="mt-2 text-sm text-slate-500">{error.message || "An unexpected error occurred."}</p><button onClick={reset} className="mt-6 inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white"><RotateCcw className="h-4 w-4"/>Try again</button></div></main>; }

@@ -1,0 +1,1 @@
+-- Historical migration already applied to the database; preserved as a non-destructive history placeholder.
