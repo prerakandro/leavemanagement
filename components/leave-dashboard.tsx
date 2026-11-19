@@ -48,7 +48,7 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
 
   if (loading) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Skeleton className="h-28" /><Skeleton className="h-28" />
         <Skeleton className="h-28" /><Skeleton className="h-28" />
       </div>
@@ -65,7 +65,7 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
         <Link href="/dashboard/apply"><Button><Plus className="h-4 w-4" />Apply for leave</Button></Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, color }) => (
           <Card key={label} className="p-5">
             <div className="flex items-center justify-between">

@@ -102,8 +102,8 @@ export default function LeaveHistory() {
 
       {selected && (
         <>
-          <button aria-label="Close details" onClick={() => setSelected(null)} className="fixed inset-0 z-40 bg-slate-950/50" />
-          <aside className="fixed bottom-0 right-0 top-0 z-50 w-full max-w-md overflow-y-auto bg-white p-6 shadow-2xl">
+          <button aria-label="Close details" onClick={() => setSelected(null)} className="fixed inset-0 z-40 animate-fade-in bg-slate-950/50" />
+          <aside className="fixed bottom-0 right-0 top-0 z-50 w-full max-w-md animate-slide-in-right overflow-y-auto bg-white p-6 shadow-2xl">
             <div className="flex items-start justify-between">
               <div><h2 className="text-lg font-bold text-slate-900">Leave details</h2><p className="text-sm text-slate-500">Request information</p></div>
               <button aria-label="Close drawer" onClick={() => setSelected(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100">×</button>

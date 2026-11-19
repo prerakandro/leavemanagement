@@ -51,3 +51,103 @@ export function canSelfChange(targetId: string, actorId: string, action: "DELETE
 export function isPasswordTokenValid(expiresAt: Date, usedAt: Date | null, now = new Date()) {
   return usedAt === null && expiresAt > now;
 }
+
+/* ---------- Employee & department management (Milestone 2) ---------- */
+
+export const EMPLOYEE_ID_PREFIX = "EMP-";
+export const normalizeEmployeeId = (value: string) => value.trim().toUpperCase();
+
+/** Treats "", whitespace-only strings and null as "no value" (null); undefined stays undefined (field not sent). */
+const blankToNull = (value: unknown) => (value === null || (typeof value === "string" && value.trim() === "") ? null : value);
+
+const employeeIdField = z.preprocess(
+  blankToNull,
+  z.string().transform(normalizeEmployeeId).pipe(z.string().regex(/^[A-Z0-9][A-Z0-9_-]{1,29}$/, "Employee ID must be 2–30 letters, numbers, dashes or underscores")).nullable().optional(),
+);
+const phoneField = z.preprocess(
+  blankToNull,
+  z.string().trim().max(20, "Phone number must be 20 characters or fewer").refine(isValidPhone, "Enter a valid phone number (7–15 digits; spaces, dashes, brackets and a leading + allowed)").nullable().optional(),
+);
+const designationField = z.preprocess(blankToNull, z.string().trim().min(2, "Designation must be at least 2 characters").max(100, "Designation must be 100 characters or fewer").nullable().optional());
+const departmentIdField = z.preprocess(blankToNull, z.string().trim().min(1).max(64).nullable().optional());
+const joiningDateField = z.preprocess(
+  blankToNull,
+  z.string().date("Enter a valid joining date").refine((value) => value >= "1950-01-01" && value <= maxJoiningDate(), "Joining date must be between 1950 and one year from today").nullable().optional(),
+);
+
+export function isValidPhone(value: string) {
+  const digits = value.replace(/\D/g, "").length;
+  return /^\+?[0-9()\s-]+$/.test(value) && digits >= 7 && digits <= 15;
+}
+
+function maxJoiningDate(now = new Date()) {
+  const limit = new Date(now);
+  limit.setUTCFullYear(limit.getUTCFullYear() + 1);
+  return limit.toISOString().slice(0, 10);
+}
+
+const employeeProfileFields = {
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100, "Name must be 100 characters or fewer"),
+  email: z.string().trim().email("Enter a valid email address").transform(normalizeEmail),
+  employeeId: employeeIdField,
+  phone: phoneField,
+  designation: designationField,
+  departmentId: departmentIdField,
+  joiningDate: joiningDateField,
+};
+
+export const createEmployeeSchema = z.object({
+  ...employeeProfileFields,
+  role: z.enum(["EMPLOYEE", "ADMIN"], { message: "Select a role" }),
+});
+
+export const updateEmployeeSchema = z.object({
+  name: employeeProfileFields.name.optional(),
+  email: employeeProfileFields.email.optional(),
+  employeeId: employeeIdField,
+  phone: phoneField,
+  designation: designationField,
+  departmentId: departmentIdField,
+  joiningDate: joiningDateField,
+  role: z.enum(["EMPLOYEE", "ADMIN"]).optional(),
+  isActive: z.boolean().optional(),
+});
+
+export const departmentSchema = z.object({
+  name: z.string().trim().min(2, "Department name must be at least 2 characters").max(80, "Department name must be 80 characters or fewer"),
+  description: z.preprocess(blankToNull, z.string().trim().max(300, "Description must be 300 characters or fewer").nullable().optional()),
+});
+
+/** Returns the next sequential employee ID (EMP-0001, EMP-0002, …) given the IDs already in use. */
+export function nextEmployeeId(existing: Array<string | null | undefined>) {
+  let max = 0;
+  for (const id of existing) {
+    const match = id ? new RegExp(`^${EMPLOYEE_ID_PREFIX}(\\d+)$`).exec(id) : null;
+    if (match) max = Math.max(max, Number.parseInt(match[1], 10));
+  }
+  return `${EMPLOYEE_ID_PREFIX}${String(max + 1).padStart(4, "0")}`;
+}
+
+/** Converts zod issues into a { field: firstMessage } map for form display. */
+export function fieldErrors(issues: ReadonlyArray<{ path: ReadonlyArray<PropertyKey>; message: string }>) {
+  const errors: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = String(issue.path[0] ?? "form");
+    if (!errors[key]) errors[key] = issue.message;
+  }
+  return errors;
+}
+
+export type OnboardingStep = { key: string; label: string; done: boolean };
+/** Basic onboarding checklist derived from an employee record. */
+export function onboardingSteps(employee: { invitationPending: boolean; departmentId?: string | null; designation?: string | null; joiningDate?: string | Date | null; employeeId?: string | null; phone?: string | null }): OnboardingStep[] {
+  return [
+    { key: "record", label: "Employee record created", done: true },
+    { key: "employeeId", label: "Employee ID assigned", done: Boolean(employee.employeeId) },
+    { key: "department", label: "Department assigned", done: Boolean(employee.departmentId) },
+    { key: "designation", label: "Designation assigned", done: Boolean(employee.designation) },
+    { key: "joiningDate", label: "Joining date recorded", done: Boolean(employee.joiningDate) },
+    { key: "phone", label: "Contact number added", done: Boolean(employee.phone) },
+    { key: "account", label: "Account activated (password set)", done: !employee.invitationPending },
+  ];
+}

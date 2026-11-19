@@ -1,0 +1,49 @@
+# Milestone 2 – Employee & Department Management
+
+Work on the existing Leave Management System project and implement a complete Employee & Department Management module.
+
+### Objectives
+
+1. Create an employee management section in the admin dashboard.
+2. Allow administrators to add new employees with essential details.
+3. Implement employee profile management with fields such as name, email, phone number, employee ID, joining date, and job designation.
+4. Add department management functionality to create, edit, view, and delete departments.
+5. Allow administrators to assign employees to specific departments and designations.
+6. Implement employee profile viewing and editing functionality.
+7. Add employee search and filtering by name, employee ID, department, and designation.
+8. Display employee status such as Active and Inactive.
+9. Add basic employee onboarding functionality to register and maintain new employee records.
+10. Ensure employee information is properly stored and retrieved from the existing database.
+
+### UI & Design Requirements
+
+- Follow the existing application's design system and UI layout.
+- Maintain a clean, modern, and responsive interface.
+- Add employee listing tables with useful information.
+- Include appropriate forms, validation messages, and confirmation dialogs.
+- Ensure the module works properly on desktop, tablet, and mobile devices.
+
+### Important Requirements
+
+- Do not redesign the entire application.
+- Do not break existing login, admin dashboard, or employee dashboard functionality.
+- Use the existing project technology stack and database.
+- Maintain the existing authentication system and permissions.
+- Avoid duplicate employee records.
+- Validate required fields and email formats.
+- Do not use dummy data in production.
+- Do not remove or overwrite existing database records.
+
+### Final Deliverables
+
+- Fully functional Employee Management module.
+- Department creation and management.
+- Employee profile creation and editing.
+- Employee search and filtering.
+- Employee status management.
+- Basic onboarding functionality.
+- Database integration and validation.
+- Responsive UI and working functionality.
+
+**Completion Criteria:** Administrators must be able to create, manage, update, search, and organize employee records and departments successfully without affecting existing application functionality.
+![alt text](image.png)

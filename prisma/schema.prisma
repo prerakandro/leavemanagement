@@ -28,6 +28,12 @@ model User {
   name         String
   role         Role     @default(EMPLOYEE)
   isActive     Boolean  @default(true) @map("active")
+  employeeId   String?  @unique
+  phone        String?
+  designation  String?
+  joiningDate  DateTime? @db.Date
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   managerId    String?
   manager      User?    @relation("UserManager", fields: [managerId], references: [id])
   reports      User[]   @relation("UserManager")
@@ -38,6 +44,17 @@ model User {
   auditLogs    AuditLog[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([departmentId])
+}
+
+model Department {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  employees   User[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model LeaveRequest {
