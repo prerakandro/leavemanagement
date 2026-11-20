@@ -1,15 +1,10 @@
-export default function RootLayout({
-  children,
-}: Readonly<{ children: React.ReactNode }>) {
+import type { Metadata } from "next";
+import { Inter } from "next/font/google";
+import { Toaster } from "sonner";
+import "./globals.css";
 
-  console.error("ERROR: Leave Management System - Root Layout Loaded");
-
-  return (
-    <html lang="en">
-      <body className={`${inter.variable} font-sans`}>
-        <Toaster richColors position="top-right" />
-        {children}
-      </body>
-    </html>
-  );
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+export const metadata: Metadata = { title: "Leave Management System", description: "Employee leave management" };
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <html lang="en"><body className={`${inter.variable} font-sans`}><Toaster richColors position="top-right" />{children}</body></html>;
 }
