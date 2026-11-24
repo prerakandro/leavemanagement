@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarCheck2, CalendarClock, CircleCheck, CircleX, Inbox, Plus } from "lucide-react";
+import { CalendarCheck2, CalendarClock, CircleCheck, CircleX, Inbox, PartyPopper, Plus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
 import { Badge, Card, EmptyState, Skeleton } from "./ui/primitives";
+import type { BalanceSummary } from "@/lib/shared/leave-policy";
 
 type Leave = {
   id: string;
   leaveType: string;
+  leaveTypeName?: string | null;
   startDate: string;
   endDate: string;
   status: string;
@@ -18,6 +20,9 @@ type Leave = {
 export default function LeaveDashboard({ role: _role }: { role: string }) {
   const [leaves, setLeaves] = useState<Leave[]>([]);
   const [loading, setLoading] = useState(true);
+  const [balances, setBalances] = useState<BalanceSummary[]>([]);
+  const [holidays, setHolidays] = useState<Array<{ id: string; name: string; date: string }>>([]);
+  const year = new Date().getFullYear();
 
   useEffect(() => {
     void fetch("/api/leave-requests?page=1&pageSize=50", { cache: "no-store" })
@@ -30,7 +35,11 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
         setLeaves(data.requests || []);
       })
       .finally(() => setLoading(false));
-  }, []);
+    void fetch(`/api/leave-balances?year=${year}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => d && setBalances(d.balances));
+    const today = new Date().toISOString().slice(0, 10);
+    const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+    void fetch(`/api/holidays?from=${today}&to=${nextYear}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => d && setHolidays(d.holidays.slice(0, 4)));
+  }, [year]);
 
   const counts = {
     total: leaves.length,
@@ -76,6 +85,43 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
         ))}
       </div>
 
+      <div className="grid gap-6 lg:grid-cols-3">
+        <Card className="p-5 lg:col-span-2">
+          <div className="mb-4 flex items-center justify-between"><div><h2 className="font-semibold text-slate-900">My leave balance</h2><p className="text-xs text-slate-500">{year} · used includes approved leave, pending awaits approval</p></div><Wallet className="h-5 w-5 text-slate-400" /></div>
+          {balances.length === 0 ? <p className="text-sm text-slate-500">No leave types are configured yet.</p> : (
+            <div className="stagger grid gap-3 sm:grid-cols-2">
+              {balances.map((b) => {
+                const unlimited = b.allocated == null;
+                const percent = unlimited || !b.allocated ? 0 : Math.min(100, Math.round(((b.used + b.pending) / b.allocated) * 100));
+                return (
+                  <div key={b.leaveType} className="rounded-xl border border-slate-200 p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{b.name}</p><p className="text-xs text-slate-500">{b.isPaid ? "Paid" : "Unpaid"}</p></div>
+                      <p className="text-right"><span className="text-2xl font-bold text-slate-900">{unlimited ? "∞" : b.remaining}</span>{!unlimited && <span className="text-xs text-slate-500"> / {b.allocated}</span>}<span className="block text-[11px] text-slate-500">remaining</span></p>
+                    </div>
+                    {!unlimited && <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-100"><div className="h-full origin-left animate-grow-x rounded-full bg-indigo-500" style={{ width: `${percent}%` }} /></div>}
+                    <p className="mt-2 text-xs text-slate-500">{b.used} used{b.pending ? ` · ${b.pending} pending` : ""}{unlimited ? " · no annual limit" : ""}</p>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Card>
+        <Card className="p-5">
+          <div className="mb-4 flex items-center justify-between"><h2 className="font-semibold text-slate-900">Upcoming holidays</h2><Link href="/dashboard/holidays" className="text-sm font-semibold text-indigo-600">View all</Link></div>
+          {holidays.length === 0 ? <div className="flex flex-col items-center py-6 text-center text-sm text-slate-500"><PartyPopper className="mb-2 h-8 w-8 text-slate-300" />No upcoming holidays</div> : (
+            <ul className="stagger space-y-3">
+              {holidays.map((h) => (
+                <li key={h.id} className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 flex-col items-center justify-center rounded-lg bg-rose-50 text-rose-700"><span className="text-[10px] font-semibold uppercase leading-none">{new Date(`${h.date}T00:00:00Z`).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" })}</span><span className="text-sm font-bold leading-tight">{Number(h.date.slice(8, 10))}</span></div>
+                  <div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{h.name}</p><p className="text-xs text-slate-500">{new Date(`${h.date}T00:00:00Z`).toLocaleDateString(undefined, { weekday: "long", timeZone: "UTC" })}</p></div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <h2 className="font-semibold text-slate-900">Recent requests</h2>
@@ -89,7 +135,7 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
               <div key={leave.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><CalendarCheck2 className="h-5 w-5" /></div>
-                  <div><p className="font-semibold text-slate-900">{leave.leaveType} leave</p><p className="text-sm text-slate-500">{new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()}</p></div>
+                  <div><p className="font-semibold text-slate-900">{leave.leaveTypeName || `${leave.leaveType} leave`}</p><p className="text-sm text-slate-500">{new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()}</p></div>
                 </div>
                 <Badge status={leave.status} />
               </div>

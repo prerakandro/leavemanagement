@@ -1,0 +1,49 @@
+# Milestone 3 – Leave Policy Management
+
+Work on the existing Leave Management System project and implement a complete Leave Policy Management module.
+
+### Objectives
+
+1. Create a Leave Policy Management section in the admin dashboard.
+2. Allow administrators to create, edit, view and delete custom leave types (e.g., Casual Leave, Sick Leave, Earned Leave, Annual Leave).
+3. Allow administrators to configure whether a leave type is paid or unpaid.
+4. Implement leave balance management for employees.
+5. Allow administrators to assign specific leave allowances to employees.
+6. Implement basic leave balance rules, including total allocated leaves and remaining leaves.
+7. Allow administrators to configure leave limits and basic leave eligibility rules.
+8. Add holiday management functionality to create, edit and delete holidays.
+9. Display holidays in a holiday list or calendar view.
+10. Ensure leave policies and leave balances are properly integrated with the existing employee and leave application modules.
+
+### UI & Design Requirements
+
+- Follow the existing application's design system and dashboard layout.
+- Maintain a clean, modern and responsive UI.
+- Provide simple forms for creating and editing leave policies.
+- Display leave types, allocated balance and remaining balance clearly.
+- Add appropriate validation, confirmation dialogs and error messages.
+- Ensure the module works properly on desktop, tablet and mobile.
+
+### Important Requirements
+
+- Do not redesign the entire application.
+- Do not break existing leave application, login, employee or admin dashboard functionality.
+- Use the existing technology stack and database.
+- Do not use dummy data in production.
+- Do not delete or overwrite existing employee records or leave requests.
+- Ensure leave balance calculations are accurate.
+- Prevent invalid leave balance configurations.
+- Ensure changes to leave policies do not incorrectly modify historical leave records.
+
+### Final Deliverables
+
+- Functional Leave Policy Management module.
+- Custom leave type creation and management.
+- Paid and unpaid leave configuration.
+- Employee leave balance management.
+- Leave allocation and limits configuration.
+- Holiday management.
+- Database integration and validation.
+- Responsive UI with fully functional features.
+
+**Completion Criteria:** Administrators must be able to manage leave types, paid/unpaid rules, employee leave allocations, leave balances and holidays, with accurate calculations and without affecting existing application functionality.

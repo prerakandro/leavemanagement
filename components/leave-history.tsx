@@ -5,10 +5,14 @@ import { ChevronLeft, ChevronRight, Inbox } from "lucide-react";
 import { Badge, Card, EmptyState, Skeleton } from "./ui/primitives";
 import { Button } from "./ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "./ui/table";
+import { chargedDays } from "@/lib/shared/leave-policy";
 
 type Leave = {
   id: string;
   leaveType: string;
+  leaveTypeName?: string | null;
+  days?: number | null;
+  isPaid?: boolean | null;
   startDate: string;
   endDate: string;
   reason: string;
@@ -43,7 +47,8 @@ export default function LeaveHistory() {
   }, [status, page]);
 
   const tabs = ["ALL", "PENDING", "APPROVED", "REJECTED"] as const;
-  const days = (leave: Leave) => Math.max(1, Math.floor((new Date(leave.endDate).getTime() - new Date(leave.startDate).getTime()) / 86400000) + 1);
+  const days = (leave: Leave) => chargedDays(leave);
+  const typeName = (leave: Leave) => leave.leaveTypeName || `${leave.leaveType} leave`;
 
   return (
     <div className="space-y-6">
@@ -71,7 +76,7 @@ export default function LeaveHistory() {
                 <TableBody>
                   {leaves.map((leave) => (
                     <TableRow key={leave.id} onClick={() => setSelected(leave)} className="cursor-pointer">
-                      <TableCell className="font-semibold">{leave.leaveType}</TableCell>
+                      <TableCell className="font-semibold">{typeName(leave)}{leave.isPaid === false && <span className="ml-1.5 text-xs font-medium text-slate-500">(unpaid)</span>}</TableCell>
                       <TableCell>{new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()}</TableCell>
                       <TableCell>{days(leave)}</TableCell>
                       <TableCell><Badge status={leave.status} /></TableCell>
@@ -84,7 +89,7 @@ export default function LeaveHistory() {
             <div className="divide-y divide-slate-100 md:hidden">
               {leaves.map((leave) => (
                 <button key={leave.id} onClick={() => setSelected(leave)} className="w-full px-4 py-4 text-left">
-                  <div className="flex items-center justify-between"><p className="font-semibold text-slate-900">{leave.leaveType} leave</p><Badge status={leave.status} /></div>
+                  <div className="flex items-center justify-between"><p className="font-semibold text-slate-900">{typeName(leave)}</p><Badge status={leave.status} /></div>
                   <p className="mt-1 text-sm text-slate-500">{new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()} · {days(leave)} days</p>
                 </button>
               ))}
@@ -110,7 +115,7 @@ export default function LeaveHistory() {
             </div>
             <div className="mt-6 space-y-5">
               <div><p className="text-xs text-slate-500">Status</p><div className="mt-1"><Badge status={selected.status} /></div></div>
-              <div><p className="text-xs text-slate-500">Leave type</p><p className="mt-1 font-semibold">{selected.leaveType}</p></div>
+              <div><p className="text-xs text-slate-500">Leave type</p><p className="mt-1 font-semibold">{typeName(selected)}{selected.isPaid != null && <span className="ml-1.5 text-xs font-medium text-slate-500">({selected.isPaid ? "paid" : "unpaid"})</span>}</p></div>
               <div><p className="text-xs text-slate-500">Dates</p><p className="mt-1 font-semibold">{new Date(selected.startDate).toLocaleDateString()} – {new Date(selected.endDate).toLocaleDateString()}</p></div>
               <div><p className="text-xs text-slate-500">Reason</p><p className="mt-1 text-sm text-slate-700">{selected.reason}</p></div>
               <div><p className="text-xs text-slate-500">Admin remark</p><p className="mt-1 text-sm text-slate-700">{selected.reviewRemark || "—"}</p></div>

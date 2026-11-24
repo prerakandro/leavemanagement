@@ -16,12 +16,16 @@ export const createUserSchema = z.object({
 });
 
 export const leaveRequestSchema = z.object({
-  leaveType: z.enum(["ANNUAL", "SICK", "PERSONAL", "UNPAID"]),
+  // Leave types are admin-configured (LeaveType.code); the server checks the code exists and is active.
+  leaveType: z.string({ message: "Select a leave type" }).trim().toUpperCase().regex(/^[A-Z][A-Z0-9_]{1,29}$/, "Select a leave type"),
   startDate: z.string().date(),
   endDate: z.string().date(),
   reason: z.string().trim().min(10, "Reason must be at least 10 characters").max(500, "Reason must be 500 characters or fewer"),
 }).refine((value) => value.endDate >= value.startDate, {
   message: "End date cannot be before start date",
+  path: ["endDate"],
+}).refine((value) => countLeaveDays(value.startDate, value.endDate) <= 366, {
+  message: "A single request cannot span more than one year",
   path: ["endDate"],
 });
 

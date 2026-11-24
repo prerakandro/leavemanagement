@@ -22,28 +22,28 @@ enum LeaveStatus {
 }
 
 model User {
-  id           String   @id @default(cuid())
-  email        String   @unique
-  passwordHash String
-  name         String
-  role         Role     @default(EMPLOYEE)
-  isActive     Boolean  @default(true) @map("active")
-  employeeId   String?  @unique
-  phone        String?
-  designation  String?
-  joiningDate  DateTime? @db.Date
-  departmentId String?
-  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
-  managerId    String?
-  manager      User?    @relation("UserManager", fields: [managerId], references: [id])
-  reports      User[]   @relation("UserManager")
-  requests     LeaveRequest[] @relation("Requester")
-  reviews      LeaveRequest[] @relation("Reviewer")
-  balances     LeaveBalance[]
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  name           String
+  role           Role            @default(EMPLOYEE)
+  isActive       Boolean         @default(true) @map("active")
+  employeeId     String?         @unique
+  phone          String?
+  designation    String?
+  joiningDate    DateTime?       @db.Date
+  departmentId   String?
+  department     Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  managerId      String?
+  manager        User?           @relation("UserManager", fields: [managerId], references: [id])
+  reports        User[]          @relation("UserManager")
+  requests       LeaveRequest[]  @relation("Requester")
+  reviews        LeaveRequest[]  @relation("Reviewer")
+  balances       LeaveBalance[]
   passwordTokens PasswordToken[]
-  auditLogs    AuditLog[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  auditLogs      AuditLog[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([departmentId])
 }
@@ -58,30 +58,60 @@ model Department {
 }
 
 model LeaveRequest {
-  id        String      @id @default(cuid())
-  userId    String
-  user      User        @relation("Requester", fields: [userId], references: [id], onDelete: Cascade)
-  leaveType String
-  startDate DateTime
-  endDate   DateTime
-  reason    String
-  status    LeaveStatus @default(PENDING)
-  reviewerId String?
-  reviewer  User?       @relation("Reviewer", fields: [reviewerId], references: [id])
-  reviewedAt DateTime?
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation("Requester", fields: [userId], references: [id], onDelete: Cascade)
+  leaveType     String
+  startDate     DateTime
+  endDate       DateTime
+  reason        String
+  status        LeaveStatus @default(PENDING)
+  reviewerId    String?
+  reviewer      User?       @relation("Reviewer", fields: [reviewerId], references: [id])
+  reviewedAt    DateTime?
+  /// Snapshot of the policy at submission time, so later policy edits never rewrite history.
+  days          Int?
+  isPaid        Boolean?
+  leaveTypeName String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+/// Admin-configured leave policy. LeaveRequest.leaveType and LeaveBalance.leaveType store `code`.
+model LeaveType {
+  id                String   @id @default(cuid())
+  code              String   @unique
+  name              String   @unique
+  description       String?
+  isPaid            Boolean  @default(true)
+  /// Default days per employee per calendar year; null = no annual limit.
+  annualAllowance   Int?
+  maxDaysPerRequest Int?
+  minNoticeDays     Int      @default(0)
+  minServiceDays    Int      @default(0)
+  isActive          Boolean  @default(true)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Holiday {
+  id          String   @id @default(cuid())
+  name        String
+  date        DateTime @unique @db.Date
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model PasswordToken {
-  id        String      @id @default(cuid())
+  id        String            @id @default(cuid())
   userId    String
-  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash String
   type      PasswordTokenType
   expiresAt DateTime
   usedAt    DateTime?
-  createdAt DateTime    @default(now())
+  createdAt DateTime          @default(now())
 
   @@index([tokenHash])
   @@index([userId])
