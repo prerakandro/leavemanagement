@@ -1,0 +1,269 @@
+Continue development of the existing Leave Management System and implement **Milestone 4 – Leave Approval Workflow**.
+
+Milestones 1–3 have already been completed, including domain setup/deployment, employee and department management, and leave policy management. Now implement a complete and functional leave approval workflow integrated with the existing application.
+
+## Important Instructions
+- Do not rebuild the project from scratch.
+- Do not remove, redesign unnecessarily, or break any existing functionality.
+- First inspect the current project structure, database schema, authentication, employee records, leave policies, leave application module, and existing UI.
+- Reuse the existing stack, components, services, database tables, and design system.
+- Do not introduce unnecessary third-party APIs or integrations.
+- Do not use fake or hardcoded data.
+- All functionality must work with the existing database and authentication system.
+- Maintain responsive UI and production-quality standards.
+
+## 1. Leave Approval Workflow
+
+Implement a complete leave approval workflow for employee leave requests.
+
+The workflow should support:
+
+- Employee submits a leave request.
+- Request is submitted with Pending status.
+- Manager reviews the leave request.
+- Manager can approve or reject the request.
+- HR can review the request where required by the existing system or approval structure.
+- HR can approve or reject the request.
+- Leave request status should be updated correctly.
+- Employees should be able to view the current approval status.
+
+Implement the workflow based on the existing employee, department, role, and authentication structure.
+
+## 2. Manager Approval
+
+Implement a manager approval interface.
+
+Managers should be able to:
+
+- View leave requests submitted by employees assigned to them.
+- View leave request details.
+- View employee details.
+- View leave type.
+- View leave dates.
+- View total leave days.
+- View reason for leave.
+- Approve leave requests.
+- Reject leave requests.
+- Add rejection comments.
+- View pending, approved, and rejected requests.
+
+Managers must not be able to approve requests belonging to employees outside their authorized scope.
+
+## 3. HR Approval & Management
+
+Implement an HR approval interface.
+
+HR users should be able to:
+
+- View leave requests according to their authorized access.
+- Review leave request details.
+- View employee and department information.
+- View manager approval status where applicable.
+- Approve or reject requests according to the configured workflow.
+- Add rejection comments.
+- View pending requests.
+- View approved requests.
+- View rejected requests.
+- View the complete request history.
+
+If the system supports multiple approval stages, ensure HR approval is properly connected to the manager approval stage.
+
+Do not bypass the configured approval workflow.
+
+## 4. Approval & Rejection Logic
+
+Implement proper approval and rejection functionality.
+
+When approving a request:
+
+- Update the request status correctly.
+- Save the approval information.
+- Record the approver.
+- Record approval date/time.
+- Update the approval stage where applicable.
+- Update the leave balance appropriately, following the existing leave balance logic.
+- Prevent duplicate or unauthorized approvals.
+- Ensure the request cannot be approved again if already finalized.
+
+When rejecting a request:
+
+- Require a rejection reason/comment.
+- Save the rejection comment.
+- Record the rejecting user.
+- Record the rejection date/time.
+- Update the request status.
+- Ensure rejected requests do not incorrectly deduct leave balances.
+
+Ensure leave balances are updated only at the correct stage of the approval process, and prevent duplicate balance deductions.
+
+## 5. Approval Status
+
+Implement clear leave request statuses throughout the application.
+
+Support appropriate statuses such as:
+
+- Pending
+- Manager Approved
+- HR Approved
+- Approved
+- Rejected
+- Cancelled, if already supported
+
+Display the correct status on:
+
+- Employee leave request pages
+- Manager approval dashboard
+- HR dashboard
+- Leave request detail pages
+- Request history
+
+Use consistent status badges and UI styling.
+
+The statuses must reflect the actual database state and approval workflow.
+
+## 6. Rejection Comments
+
+Implement rejection comments properly.
+
+- Require comments when rejecting a leave request.
+- Display rejection comments to the employee.
+- Display comments to authorized managers and HR.
+- Store comments in the database.
+- Preserve rejection history.
+- Do not overwrite previous approval/rejection history unnecessarily.
+
+Use an appropriate modal/dialog with a textarea and validation when rejecting a request.
+
+## 7. Leave Request History
+
+Create or enhance the leave request history functionality.
+
+Each leave request should have a clear history containing, where applicable:
+
+- Request submission
+- Request date
+- Employee information
+- Leave type
+- Leave period
+- Approval stage
+- Approver name
+- Approval/rejection action
+- Approval/rejection timestamp
+- Rejection comment
+- Status changes
+
+Display this history in an organized timeline or activity-history interface.
+
+Ensure the history is linked to the correct leave request and stored persistently.
+
+## 8. Employee Leave Status & Tracking
+
+Employees should be able to:
+
+- View their submitted leave requests.
+- View current request status.
+- View manager approval status.
+- View HR approval status where applicable.
+- View rejection reasons.
+- View approval/rejection history.
+- Understand whether a request is pending, approved or rejected.
+
+Do not expose other employees' private leave information.
+
+## 9. Dashboard & UI Enhancements
+
+Enhance the relevant dashboards and pages to include approval workflow information.
+
+Implement:
+
+- Pending approval count.
+- Pending manager approvals.
+- Pending HR approvals.
+- Approved requests.
+- Rejected requests.
+- Leave request detail view.
+- Approval action buttons.
+- Rejection modal.
+- Status indicators.
+- Request history timeline.
+- Search/filtering where appropriate.
+
+Use the existing UI design, layout, and components.
+
+Ensure the functionality works on desktop, tablet and mobile.
+
+## 10. Database & Security
+
+Inspect and update the existing database structure only where necessary.
+
+Ensure:
+
+- Approval records are stored properly.
+- Approval history is preserved.
+- Rejection comments are stored.
+- Approver information is linked correctly.
+- Approval timestamps are recorded.
+- Employee-manager relationships are respected.
+- HR access is properly controlled.
+- Unauthorized users cannot approve or reject requests.
+- Leave balances are updated safely.
+- No duplicate balance deductions occur.
+- Existing security policies are not weakened.
+
+If using Supabase, implement appropriate RLS policies and secure database operations. Do not expose service-role credentials in the frontend.
+
+## 11. Testing
+
+Test the complete approval workflow.
+
+Verify:
+
+- Employee submits a leave request.
+- Manager sees the request.
+- Manager approves the request.
+- Manager rejects the request.
+- Rejection comments are required.
+- HR sees relevant requests.
+- HR approves and rejects requests.
+- Approval statuses are updated correctly.
+- Employee can view request status.
+- Employee can view rejection comments.
+- Approval history is saved.
+- Leave balance is updated correctly.
+- Duplicate approval is prevented.
+- Unauthorized users cannot approve requests.
+- Existing leave application functionality remains intact.
+- Responsive UI works correctly.
+
+Fix all issues discovered during testing.
+
+## 12. Final Verification
+
+Before completing this milestone:
+
+- Run typecheck/lint if configured.
+- Run the production build.
+- Fix build errors.
+- Fix runtime errors caused by the implementation.
+- Verify database operations.
+- Verify security and permissions.
+- Verify leave balance calculations.
+- Test the complete approval workflow.
+- Ensure Milestones 1–3 remain functional.
+
+## Final Report
+
+After completing the implementation, provide a concise final report containing:
+
+1. Approval workflow implemented.
+2. Manager approval functionality.
+3. HR approval functionality.
+4. Rejection comments.
+5. Approval status tracking.
+6. Leave request history.
+7. Database/security changes.
+8. Testing performed.
+9. Build/typecheck status.
+10. Any important limitations.
+
+Do not provide progress updates while working. Return the final report only after implementation and verification are complete.

@@ -9,7 +9,7 @@ import { createEmployeeSchema, fieldErrors } from "@/lib/shared/validation";
 import { sendMail } from "@/lib/mail";
 import { actionButton, brandedLayout, detailRows, escapeHtml } from "@/lib/mail-templates";
 import { createPasswordToken } from "@/lib/server/password-tokens";
-import { departmentExists, employeeSelect, findDuplicate, generateEmployeeId, serializeEmployee, toDateColumn, uniqueConflict } from "@/lib/server/employees";
+import { departmentExists, employeeSelect, findDuplicate, generateEmployeeId, managerProblem, serializeEmployee, toDateColumn, uniqueConflict } from "@/lib/server/employees";
 
 export async function GET(request: Request) {
   const admin = await requireUser(["ADMIN"]); if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
   const designation = params.get("designation")?.trim() || "";
   const page = Math.max(1, Number.parseInt(params.get("page") || "1", 10) || 1);
   const pageSize = Math.min(50, Math.max(1, Number.parseInt(params.get("pageSize") || "10", 10) || 10));
-  if (!["ALL", "ADMIN", "MANAGER", "EMPLOYEE"].includes(role)) return NextResponse.json({ error: "Invalid role filter" }, { status: 400 });
+  if (!["ALL", "ADMIN", "MANAGER", "HR", "EMPLOYEE"].includes(role)) return NextResponse.json({ error: "Invalid role filter" }, { status: 400 });
   if (!["all", "active", "inactive"].includes(status)) return NextResponse.json({ error: "Invalid status filter" }, { status: 400 });
 
   const where: Prisma.UserWhereInput = {};
@@ -61,6 +61,8 @@ export async function POST(request: Request) {
   const duplicate = await findDuplicate({ email: data.email, employeeId: data.employeeId });
   if (duplicate) return NextResponse.json({ error: duplicate.error, fieldErrors: { [duplicate.field]: duplicate.error } }, { status: 409 });
   if (!(await departmentExists(data.departmentId))) return NextResponse.json({ error: "Selected department no longer exists", fieldErrors: { departmentId: "Selected department no longer exists" } }, { status: 400 });
+  const badManager = await managerProblem(data.managerId);
+  if (badManager) return NextResponse.json({ error: badManager, fieldErrors: { managerId: badManager } }, { status: 400 });
 
   const passwordHash = await hashPassword(randomBytes(32).toString("hex"));
   const { token, tokenHash } = createPasswordToken();
@@ -74,7 +76,7 @@ export async function POST(request: Request) {
         data: {
           name: data.name, email: data.email, passwordHash, role: data.role, isActive: true,
           employeeId, phone: data.phone ?? null, designation: data.designation ?? null,
-          joiningDate: toDateColumn(data.joiningDate) ?? null, departmentId: data.departmentId ?? null,
+          joiningDate: toDateColumn(data.joiningDate) ?? null, departmentId: data.departmentId ?? null, managerId: data.managerId ?? null,
           passwordTokens: { create: { tokenHash, type: "INVITE", expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } },
         },
         select: employeeSelect,

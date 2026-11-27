@@ -2,22 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { CalendarCheck2, CalendarClock, CircleCheck, CircleX, Inbox, PartyPopper, Plus, Wallet } from "lucide-react";
+import { ArrowRight, CalendarCheck2, CalendarClock, CircleCheck, CircleX, Inbox, ListChecks, PartyPopper, Plus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "./ui/button";
-import { Badge, Card, EmptyState, Skeleton } from "./ui/primitives";
+import { Card, EmptyState, Skeleton } from "./ui/primitives";
 import type { BalanceSummary } from "@/lib/shared/leave-policy";
+import { LeaveRequestDrawer, LeaveStatusBadge, type LeaveRequestView } from "./leave-request-detail";
 
-type Leave = {
-  id: string;
-  leaveType: string;
-  leaveTypeName?: string | null;
-  startDate: string;
-  endDate: string;
-  status: string;
-};
+type Leave = Pick<LeaveRequestView, "id" | "leaveType" | "leaveTypeName" | "startDate" | "endDate" | "status" | "stage">;
 
-export default function LeaveDashboard({ role: _role }: { role: string }) {
+export default function LeaveDashboard({ role }: { role: string }) {
+  const isReviewer = role === "MANAGER" || role === "HR";
+  const [awaiting, setAwaiting] = useState<{ count: number; requests: LeaveRequestView[] } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
   const [leaves, setLeaves] = useState<Leave[]>([]);
   const [loading, setLoading] = useState(true);
   const [balances, setBalances] = useState<BalanceSummary[]>([]);
@@ -35,22 +32,23 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
         setLeaves(data.requests || []);
       })
       .finally(() => setLoading(false));
+    if (isReviewer) void fetch("/api/approvals?queue=action&pageSize=3&sort=oldest", { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => d && setAwaiting({ count: d.counts.action, requests: d.requests }));
     void fetch(`/api/leave-balances?year=${year}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => d && setBalances(d.balances));
     const today = new Date().toISOString().slice(0, 10);
     const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
     void fetch(`/api/holidays?from=${today}&to=${nextYear}`, { cache: "no-store" }).then((r) => r.ok ? r.json() : null).then((d) => d && setHolidays(d.holidays.slice(0, 4)));
-  }, [year]);
+  }, [year, isReviewer]);
 
   const counts = {
     total: leaves.length,
-    pending: leaves.filter((item) => item.status === "PENDING").length,
+    pending: leaves.filter((item) => item.status === "PENDING" || item.status === "MANAGER_APPROVED").length,
     approved: leaves.filter((item) => item.status === "APPROVED").length,
     rejected: leaves.filter((item) => item.status === "REJECTED").length,
   };
 
   const cards = [
     { label: "Total", value: counts.total, icon: CalendarClock, color: "bg-indigo-50 text-indigo-600" },
-    { label: "Pending", value: counts.pending, icon: CalendarClock, color: "bg-amber-50 text-amber-600" },
+    { label: "In approval", value: counts.pending, icon: CalendarClock, color: "bg-amber-50 text-amber-600" },
     { label: "Approved", value: counts.approved, icon: CircleCheck, color: "bg-green-50 text-green-600" },
     { label: "Rejected", value: counts.rejected, icon: CircleX, color: "bg-red-50 text-red-600" },
   ];
@@ -73,6 +71,14 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
         </div>
         <Link href="/dashboard/apply"><Button><Plus className="h-4 w-4" />Apply for leave</Button></Link>
       </div>
+
+      {awaiting && <Card className="animate-fade-in overflow-hidden border-indigo-200">
+        <div className="flex flex-col gap-3 bg-indigo-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 text-white"><ListChecks className="h-5 w-5" /></div><div><p className="font-semibold text-slate-900">{awaiting.count === 0 ? "No requests awaiting your approval" : `${awaiting.count} request${awaiting.count === 1 ? "" : "s"} awaiting your approval`}</p><p className="text-xs text-slate-500">{role === "HR" ? "HR stage and your direct reports" : "From employees who report to you"}</p></div></div>
+          <Link href="/dashboard/approvals" className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700">Open approvals<ArrowRight className="h-4 w-4" /></Link>
+        </div>
+        {awaiting.requests.length > 0 && <div className="divide-y divide-slate-100">{awaiting.requests.map((r) => <button key={r.id} onClick={() => setSelected(r.id)} className="flex w-full items-center justify-between gap-3 px-5 py-3 text-left hover:bg-slate-50"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{r.user.name}</p><p className="text-xs text-slate-500">{r.leaveTypeName || r.leaveType} · {r.days} day{r.days === 1 ? "" : "s"} · from {new Date(r.startDate).toLocaleDateString(undefined, { timeZone: "UTC" })}</p></div><LeaveStatusBadge status={r.status} stage={r.stage} /></button>)}</div>}
+      </Card>}
 
       <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map(({ label, value, icon: Icon, color }) => (
@@ -132,17 +138,18 @@ export default function LeaveDashboard({ role: _role }: { role: string }) {
         ) : (
           <div className="divide-y divide-slate-100">
             {leaves.slice(0, 5).map((leave) => (
-              <div key={leave.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+              <button key={leave.id} onClick={() => setSelected(leave.id)} className="flex w-full flex-col gap-3 px-5 py-4 text-left transition-colors hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3">
                   <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-600"><CalendarCheck2 className="h-5 w-5" /></div>
                   <div><p className="font-semibold text-slate-900">{leave.leaveTypeName || `${leave.leaveType} leave`}</p><p className="text-sm text-slate-500">{new Date(leave.startDate).toLocaleDateString()} – {new Date(leave.endDate).toLocaleDateString()}</p></div>
                 </div>
-                <Badge status={leave.status} />
-              </div>
+                <LeaveStatusBadge status={leave.status} stage={leave.stage} />
+              </button>
             ))}
           </div>
         )}
       </Card>
+      {selected && <LeaveRequestDrawer id={selected} onClose={() => setSelected(null)} onChanged={() => window.location.reload()} />}
     </div>
   );
 }

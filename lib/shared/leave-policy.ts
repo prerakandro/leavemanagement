@@ -142,7 +142,7 @@ export function summarizeBalance(policy: PolicyLike, override: number | null | u
   for (const r of requests) {
     if (r.leaveType !== policy.code) continue;
     if (r.status === "APPROVED") used += chargedDays(r);
-    else if (r.status === "PENDING") pending += chargedDays(r);
+    else if (r.status === "PENDING" || r.status === "MANAGER_APPROVED") pending += chargedDays(r); // in progress: reserved, not yet used
   }
   const allocated = override ?? policy.annualAllowance;
   return {

@@ -28,7 +28,12 @@ describe("createEmployeeSchema", () => {
     for (const phone of ["+91 98765 43210", "(555) 123-4567", "0201234567"]) expect(createEmployeeSchema.safeParse({ ...valid, phone }).success).toBe(true);
   });
   it("rejects joining dates far in the future", () => expect(createEmployeeSchema.safeParse({ ...valid, joiningDate: "2999-01-01" }).success).toBe(false));
-  it("does not allow creating MANAGER via this flow", () => expect(createEmployeeSchema.safeParse({ ...valid, role: "MANAGER" }).success).toBe(false));
+  it("accepts the approval-workflow roles and rejects unknown roles", () => {
+    expect(createEmployeeSchema.safeParse({ ...valid, role: "MANAGER" }).success).toBe(true);
+    expect(createEmployeeSchema.safeParse({ ...valid, role: "HR" }).success).toBe(true);
+    expect(createEmployeeSchema.safeParse({ ...valid, role: "OWNER" }).success).toBe(false);
+  });
+  it("treats a blank reporting manager as none", () => expect(createEmployeeSchema.parse({ ...valid, managerId: "" }).managerId).toBeNull());
 });
 
 describe("updateEmployeeSchema", () => {

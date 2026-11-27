@@ -4,7 +4,8 @@ import { Prisma } from "@prisma/client";
 import { requireUser } from "@/lib/server/auth";
 import { prisma } from "@/lib/server/prisma";
 import { fieldErrors, normalizeEmail, updateEmployeeSchema } from "@/lib/shared/validation";
-import { departmentExists, employeeSelect, findDuplicate, serializeEmployee, toDateColumn, uniqueConflict } from "@/lib/server/employees";
+import { departmentExists, employeeSelect, findDuplicate, managerProblem, serializeEmployee, toDateColumn, uniqueConflict } from "@/lib/server/employees";
+import { MANAGER_CANDIDATE_ROLES } from "@/lib/shared/approval";
 
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   const admin = await requireUser(["ADMIN"]); if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -30,6 +31,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (target.role === "ADMIN" && input.isActive === false) {
     const activeAdmins = await prisma.user.count({ where: { role: "ADMIN", isActive: true } }); if (activeAdmins <= 1) return NextResponse.json({ error: "The last active admin cannot be deactivated" }, { status: 409 });
   }
+  // Someone who still has direct reports must keep a reviewer role, otherwise their team's requests would be stuck.
+  if (input.role && !MANAGER_CANDIDATE_ROLES.includes(input.role) && MANAGER_CANDIDATE_ROLES.includes(target.role)) {
+    const reports = await prisma.user.count({ where: { managerId: id } });
+    if (reports > 0) return NextResponse.json({ error: `${target.name} is the reporting manager of ${reports} employee(s). Assign them a new manager before changing this role.`, fieldErrors: { role: "Reassign their direct reports first" } }, { status: 409 });
+  }
+  if (input.managerId !== undefined) {
+    const badManager = await managerProblem(input.managerId, id);
+    if (badManager) return NextResponse.json({ error: badManager, fieldErrors: { managerId: badManager } }, { status: 400 });
+  }
   const duplicate = await findDuplicate({ email: input.email, employeeId: input.employeeId, excludeId: id });
   if (duplicate) return NextResponse.json({ error: duplicate.error, fieldErrors: { [duplicate.field]: duplicate.error } }, { status: 409 });
   if (!(await departmentExists(input.departmentId))) return NextResponse.json({ error: "Selected department no longer exists", fieldErrors: { departmentId: "Selected department no longer exists" } }, { status: 400 });
@@ -43,6 +53,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   if (input.phone !== undefined) data.phone = input.phone;
   if (input.designation !== undefined) data.designation = input.designation;
   if (input.departmentId !== undefined) data.departmentId = input.departmentId;
+  if (input.managerId !== undefined) data.managerId = input.managerId;
   if (input.joiningDate !== undefined) data.joiningDate = toDateColumn(input.joiningDate);
   try {
     const user = await prisma.user.update({ where: { id }, data, select: employeeSelect });

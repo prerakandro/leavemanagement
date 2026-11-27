@@ -12,40 +12,62 @@ enum Role {
   ADMIN
   MANAGER
   EMPLOYEE
+  HR
 }
 
+/// PENDING = awaiting the reporting manager (or HR when the employee has no active manager);
+/// MANAGER_APPROVED = manager approved, awaiting HR; APPROVED = final (HR approved).
 enum LeaveStatus {
   PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+  MANAGER_APPROVED
+}
+
+enum ApprovalStage {
+  MANAGER
+  HR
+}
+
+enum LeaveEventAction {
+  SUBMITTED
+  MANAGER_APPROVED
+  HR_APPROVED
   APPROVED
   REJECTED
   CANCELLED
 }
 
 model User {
-  id             String          @id @default(cuid())
-  email          String          @unique
+  id             String              @id @default(cuid())
+  email          String              @unique
   passwordHash   String
   name           String
-  role           Role            @default(EMPLOYEE)
-  isActive       Boolean         @default(true) @map("active")
-  employeeId     String?         @unique
+  role           Role                @default(EMPLOYEE)
+  isActive       Boolean             @default(true) @map("active")
+  employeeId     String?             @unique
   phone          String?
   designation    String?
-  joiningDate    DateTime?       @db.Date
+  joiningDate    DateTime?           @db.Date
   departmentId   String?
-  department     Department?     @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  department     Department?         @relation(fields: [departmentId], references: [id], onDelete: Restrict)
   managerId      String?
-  manager        User?           @relation("UserManager", fields: [managerId], references: [id])
-  reports        User[]          @relation("UserManager")
-  requests       LeaveRequest[]  @relation("Requester")
-  reviews        LeaveRequest[]  @relation("Reviewer")
+  manager        User?               @relation("UserManager", fields: [managerId], references: [id])
+  reports        User[]              @relation("UserManager")
+  requests       LeaveRequest[]      @relation("Requester")
+  reviews        LeaveRequest[]      @relation("Reviewer")
+  managerReviews LeaveRequest[]      @relation("ManagerApprover")
+  hrReviews      LeaveRequest[]      @relation("HrApprover")
+  leaveEvents    LeaveRequestEvent[]
   balances       LeaveBalance[]
   passwordTokens PasswordToken[]
   auditLogs      AuditLog[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
 
   @@index([departmentId])
+  @@index([managerId])
 }
 
 model Department {
@@ -58,23 +80,55 @@ model Department {
 }
 
 model LeaveRequest {
-  id            String      @id @default(cuid())
-  userId        String
-  user          User        @relation("Requester", fields: [userId], references: [id], onDelete: Cascade)
-  leaveType     String
-  startDate     DateTime
-  endDate       DateTime
-  reason        String
-  status        LeaveStatus @default(PENDING)
-  reviewerId    String?
-  reviewer      User?       @relation("Reviewer", fields: [reviewerId], references: [id])
-  reviewedAt    DateTime?
+  id                String              @id @default(cuid())
+  userId            String
+  user              User                @relation("Requester", fields: [userId], references: [id], onDelete: Cascade)
+  leaveType         String
+  startDate         DateTime
+  endDate           DateTime
+  reason            String
+  status            LeaveStatus         @default(PENDING)
+  reviewerId        String?
+  reviewer          User?               @relation("Reviewer", fields: [reviewerId], references: [id])
+  reviewedAt        DateTime?
   /// Snapshot of the policy at submission time, so later policy edits never rewrite history.
-  days          Int?
-  isPaid        Boolean?
-  leaveTypeName String?
-  createdAt     DateTime    @default(now())
-  updatedAt     DateTime    @updatedAt
+  days              Int?
+  isPaid            Boolean?
+  leaveTypeName     String?
+  /// Approval workflow (Milestone 4). reviewerId/reviewedAt hold the final decision (approval or rejection).
+  managerApproverId String?
+  managerApprover   User?               @relation("ManagerApprover", fields: [managerApproverId], references: [id])
+  managerApprovedAt DateTime?
+  hrApproverId      String?
+  hrApprover        User?               @relation("HrApprover", fields: [hrApproverId], references: [id])
+  hrApprovedAt      DateTime?
+  rejectionComment  String?
+  rejectedStage     ApprovalStage?
+  events            LeaveRequestEvent[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([userId, status])
+  @@index([status])
+}
+
+/// Append-only history of every action taken on a leave request.
+model LeaveRequestEvent {
+  id         String           @id @default(cuid())
+  requestId  String
+  request    LeaveRequest     @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  actorId    String?
+  actor      User?            @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// Snapshot so the history stays readable even if the user is renamed or removed.
+  actorName  String
+  action     LeaveEventAction
+  stage      ApprovalStage?
+  fromStatus LeaveStatus?
+  toStatus   LeaveStatus
+  comment    String?
+  createdAt  DateTime         @default(now())
+
+  @@index([requestId, createdAt])
 }
 
 /// Admin-configured leave policy. LeaveRequest.leaveType and LeaveBalance.leaveType store `code`.

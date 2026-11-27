@@ -13,7 +13,7 @@ const loadSessionUser = cache(async () => {
   return prisma.user.findUnique({ where: { id: session.userId } });
 });
 
-export async function requireUser(roles?: Array<"ADMIN" | "MANAGER" | "EMPLOYEE">) {
+export async function requireUser(roles?: Array<"ADMIN" | "MANAGER" | "EMPLOYEE" | "HR">) {
   const user = await loadSessionUser();
   if (!user || !user.isActive) return null;
   if (roles && !roles.includes(user.role)) return null;

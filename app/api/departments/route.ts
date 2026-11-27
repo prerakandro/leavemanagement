@@ -7,7 +7,7 @@ import { departmentSchema, fieldErrors } from "@/lib/shared/validation";
 import { uniqueConflict } from "@/lib/server/employees";
 
 export async function GET(request: Request) {
-  const admin = await requireUser(["ADMIN"]); if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const admin = await requireUser(["ADMIN", "HR"]); /* HR reads departments to filter approvals */ if (!admin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const search = new URL(request.url).searchParams.get("search")?.trim().slice(0, 100) || "";
   const where: Prisma.DepartmentWhereInput = search
     ? { OR: [{ name: { contains: search, mode: "insensitive" } }, { description: { contains: search, mode: "insensitive" } }] }

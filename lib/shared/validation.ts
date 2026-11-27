@@ -73,6 +73,9 @@ const phoneField = z.preprocess(
   z.string().trim().max(20, "Phone number must be 20 characters or fewer").refine(isValidPhone, "Enter a valid phone number (7–15 digits; spaces, dashes, brackets and a leading + allowed)").nullable().optional(),
 );
 const designationField = z.preprocess(blankToNull, z.string().trim().min(2, "Designation must be at least 2 characters").max(100, "Designation must be 100 characters or fewer").nullable().optional());
+/** Roles an admin can assign (Milestone 4 adds Manager and HR for the approval workflow). */
+export const EMPLOYEE_ROLES = ["EMPLOYEE", "MANAGER", "HR", "ADMIN"] as const;
+const managerIdField = z.preprocess(blankToNull, z.string().trim().min(1).max(64).nullable().optional());
 const departmentIdField = z.preprocess(blankToNull, z.string().trim().min(1).max(64).nullable().optional());
 const joiningDateField = z.preprocess(
   blankToNull,
@@ -102,7 +105,8 @@ const employeeProfileFields = {
 
 export const createEmployeeSchema = z.object({
   ...employeeProfileFields,
-  role: z.enum(["EMPLOYEE", "ADMIN"], { message: "Select a role" }),
+  role: z.enum(EMPLOYEE_ROLES, { message: "Select a role" }),
+  managerId: managerIdField,
 });
 
 export const updateEmployeeSchema = z.object({
@@ -113,7 +117,8 @@ export const updateEmployeeSchema = z.object({
   designation: designationField,
   departmentId: departmentIdField,
   joiningDate: joiningDateField,
-  role: z.enum(["EMPLOYEE", "ADMIN"]).optional(),
+  role: z.enum(EMPLOYEE_ROLES).optional(),
+  managerId: managerIdField,
   isActive: z.boolean().optional(),
 });
 

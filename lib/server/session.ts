@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { getIronSession, type SessionOptions } from "iron-session";
 
 export const sessionCookieName = "lms_session";
-export type SessionData = { userId?: string; role?: "ADMIN" | "MANAGER" | "EMPLOYEE" };
+export type SessionData = { userId?: string; role?: "ADMIN" | "MANAGER" | "EMPLOYEE" | "HR" };
 
 export const sessionOptions: SessionOptions = {
   cookieName: sessionCookieName,

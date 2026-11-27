@@ -165,7 +165,7 @@ export default function UserAdmin({ initialDepartment = "all" }: { initialDepart
           {designations.map((d) => <option key={d} value={d}>{d}</option>)}
         </Select>
         <Select aria-label="Role filter" value={role} onChange={(e) => { setRole(e.target.value); setPage(1); }}>
-          <option value="ALL">All roles</option><option value="EMPLOYEE">Employee</option><option value="ADMIN">Admin</option>
+          <option value="ALL">All roles</option><option value="EMPLOYEE">Employee</option><option value="MANAGER">Manager</option><option value="HR">HR</option><option value="ADMIN">Admin</option>
         </Select>
         <Select aria-label="Status filter" value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }}>
           <option value="all">All status</option><option value="active">Active</option><option value="inactive">Inactive</option>
@@ -257,6 +257,8 @@ function ProfileDrawer({ profile, onClose, onEdit, onToggleStatus, onResendInvit
     { icon: Phone, label: "Phone", value: user.phone },
     { icon: Building2, label: "Department", value: user.department?.name },
     { icon: Briefcase, label: "Designation", value: user.designation },
+    { icon: UserCheck, label: "Reporting manager", value: user.manager ? `${user.manager.name}${user.manager.isActive ? "" : " (inactive)"}` : null },
+    { icon: Users, label: "Direct reports", value: user.reportCount ? String(user.reportCount) : null },
     { icon: CalendarDays, label: "Joining date", value: user.joiningDate ? formatDate(user.joiningDate) : null },
   ];
   return <Drawer eyebrow="Employee profile" title={user.name} onClose={onClose} footer={<>
@@ -293,7 +295,7 @@ function ProfileDrawer({ profile, onClose, onEdit, onToggleStatus, onResendInvit
       <section>
         <h3 className="text-sm font-semibold text-slate-900">Leave summary</h3>
         <div className="stagger mt-2 grid grid-cols-3 gap-2 text-center">
-          {(["PENDING", "APPROVED", "REJECTED"] as const).map((key) => <div key={key} className="rounded-lg border border-slate-200 p-3"><p className="text-lg font-bold text-slate-900">{leaves[key] ?? 0}</p><p className="text-xs capitalize text-slate-500">{key.toLowerCase()}</p></div>)}
+          {([["In approval", (leaves.PENDING ?? 0) + (leaves.MANAGER_APPROVED ?? 0)], ["Approved", leaves.APPROVED ?? 0], ["Rejected", leaves.REJECTED ?? 0]] as const).map(([label, value]) => <div key={label} className="rounded-lg border border-slate-200 p-3"><p className="text-lg font-bold text-slate-900">{value}</p><p className="text-xs text-slate-500">{label}</p></div>)}
         </div>
       </section>
 

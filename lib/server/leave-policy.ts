@@ -2,6 +2,7 @@ import "server-only";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { isoDate, summarizeBalance, type BalanceSummary } from "@/lib/shared/leave-policy";
+import { BALANCE_STATUSES } from "@/lib/shared/approval";
 
 type Db = Prisma.TransactionClient | typeof prisma;
 
@@ -35,7 +36,7 @@ export async function computeBalances(userIds: string[], year: number, options: 
     db.leaveType.findMany({ where: options.includeInactiveTypes ? {} : { isActive: true }, orderBy: { name: "asc" } }),
     db.leaveBalance.findMany({ where: { userId: { in: userIds }, year }, select: { userId: true, leaveType: true, total: true } }),
     db.leaveRequest.findMany({
-      where: { userId: { in: userIds }, status: { in: ["PENDING", "APPROVED"] }, startDate: yearRange(year) },
+      where: { userId: { in: userIds }, status: { in: [...BALANCE_STATUSES] }, startDate: yearRange(year) },
       select: { userId: true, leaveType: true, status: true, days: true, startDate: true, endDate: true },
     }),
   ]);
@@ -55,7 +56,7 @@ export async function balanceFor(userId: string, leaveTypeCode: string, year: nu
     db.leaveType.findUnique({ where: { code: leaveTypeCode } }),
     db.leaveBalance.findUnique({ where: { userId_leaveType_year: { userId, leaveType: leaveTypeCode, year } }, select: { total: true } }),
     db.leaveRequest.findMany({
-      where: { userId, leaveType: leaveTypeCode, status: { in: ["PENDING", "APPROVED"] }, startDate: yearRange(year), ...(excludeRequestId ? { NOT: { id: excludeRequestId } } : {}) },
+      where: { userId, leaveType: leaveTypeCode, status: { in: [...BALANCE_STATUSES] }, startDate: yearRange(year), ...(excludeRequestId ? { NOT: { id: excludeRequestId } } : {}) },
       select: { leaveType: true, status: true, days: true, startDate: true, endDate: true },
     }),
   ]);
