@@ -63,6 +63,7 @@ model User {
   balances       LeaveBalance[]
   passwordTokens PasswordToken[]
   auditLogs      AuditLog[]
+  attendance     Attendance[]
   createdAt      DateTime            @default(now())
   updatedAt      DateTime            @updatedAt
 
@@ -197,4 +198,49 @@ model AuditLog {
   entityId  String
   metadata  Json?
   createdAt DateTime @default(now())
+}
+
+/// Stored for a day the employee actually checked in. "Absent" and "On leave" are never stored:
+/// they are derived from missing records, approved leave, weekends and holidays.
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  HALF_DAY
+}
+
+/// One row per employee per working day (Milestone 5). `date` is the calendar day in the company timezone.
+model Attendance {
+  id            String           @id @default(cuid())
+  userId        String
+  user          User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date          DateTime         @db.Date
+  checkIn       DateTime
+  checkOut      DateTime?
+  /// Minutes between check-in and check-out; null until the employee checks out.
+  workedMinutes Int?
+  status        AttendanceStatus @default(PRESENT)
+  /// Snapshot of the late rule at check-in, kept even when the day later becomes a half day.
+  isLate        Boolean          @default(false)
+  note          String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([userId, date])
+  @@index([date, status])
+}
+
+/// Single-row attendance rules (id is always "default"), editable by admins.
+model AttendanceSettings {
+  id                  String   @id @default("default")
+  /// IANA timezone that defines the working day and the late threshold.
+  timezone            String   @default("Asia/Kolkata")
+  /// Minutes after midnight (company time) when the working day starts.
+  workStartMinutes    Int      @default(540)
+  /// Check-ins later than start + grace are marked late.
+  lateGraceMinutes    Int      @default(15)
+  /// Checking out after working fewer minutes than this makes the day a half day.
+  halfDayBelowMinutes Int      @default(240)
+  /// Days before this date are not counted as absent (attendance was not tracked yet).
+  trackingStartDate   DateTime @db.Date
+  updatedAt           DateTime @updatedAt
 }

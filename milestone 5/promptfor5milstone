@@ -1,0 +1,366 @@
+Continue development of the existing Leave Management System and implement **Milestone 5 – Attendance & HR Reports**.
+
+Milestones 1–4 have already been completed, including domain setup and deployment, employee and department management, leave policy management, and leave approval workflow. Now implement a complete attendance tracking and HR reporting module integrated with the existing application.
+
+## IMPORTANT INSTRUCTIONS
+
+- Do NOT rebuild the project from scratch.
+- Do NOT break or remove any existing functionality from Milestones 1–4.
+- First inspect the existing project structure, database schema, authentication, employee management, leave management, leave approval workflow, UI components, services and permissions.
+- Reuse the existing architecture, components, database, authentication, and design system.
+- Do not introduce unnecessary third-party APIs or external services.
+- Do not use fake or hardcoded attendance data.
+- All functionality must work with the existing database and application.
+- Maintain responsive design and production-quality standards.
+
+## 1. Attendance Management
+
+Implement a complete attendance management module.
+
+The system should support:
+
+- Daily attendance tracking.
+- Employee attendance records.
+- Attendance date.
+- Employee information.
+- Check-in time.
+- Check-out time.
+- Total working hours.
+- Attendance status.
+- Attendance record history.
+- Admin/HR attendance overview.
+- Employee-specific attendance records.
+
+Use the existing employee database and authentication system.
+
+## 2. Check-In & Check-Out
+
+Implement functional employee check-in and check-out features.
+
+Employees should be able to:
+
+- Check in for the current working day.
+- Check out after checking in.
+- View their current attendance status.
+- View their check-in time.
+- View their check-out time.
+- View total working hours where available.
+- View their attendance history.
+
+Rules:
+
+- Prevent multiple inappropriate check-ins for the same working day.
+- Prevent checkout before check-in.
+- Prevent invalid duplicate attendance records.
+- Validate attendance dates and times.
+- Ensure attendance records belong to the correct employee.
+- Save all attendance data to the database.
+- Display appropriate loading, success and error states.
+
+Use a consistent attendance workflow and handle edge cases appropriately.
+
+## 3. Attendance Status
+
+Implement attendance statuses according to the existing system and requirements.
+
+Support appropriate statuses such as:
+
+- Present
+- Absent
+- Late
+- Half Day
+- On Leave
+
+Where applicable, attendance status should be determined using existing leave approval records and attendance rules.
+
+Do not mark employees on approved leave as absent incorrectly.
+
+If attendance rules, working hours or late thresholds are not already configured, inspect the existing system and implement reasonable configurable settings rather than hardcoding arbitrary rules throughout the application.
+
+## 4. Admin & HR Attendance Management
+
+Create or enhance the Admin/HR attendance management interface.
+
+Authorized HR/Admin users should be able to:
+
+- View attendance records for employees.
+- View daily attendance.
+- View monthly attendance.
+- Search employees.
+- Filter by department.
+- Filter by attendance status.
+- Filter by date.
+- View check-in and check-out times.
+- View working hours.
+- View attendance summaries.
+- View individual employee attendance details.
+
+Ensure access is restricted according to the existing role and permission system.
+
+## 5. Monthly Attendance Records
+
+Implement monthly attendance records and summaries.
+
+Provide a clear monthly view containing:
+
+- Employee name.
+- Employee ID where available.
+- Department.
+- Total working days.
+- Present days.
+- Absent days.
+- Late days.
+- Half days.
+- Approved leave days.
+- Total working hours where available.
+
+Create an organized monthly attendance table and employee attendance detail view.
+
+Ensure the calculations are based on actual database records and approved leave data.
+
+Support month/year selection and appropriate filtering.
+
+## 6. Attendance History
+
+Create a detailed attendance history view.
+
+Display attendance records with:
+
+- Attendance date.
+- Check-in time.
+- Check-out time.
+- Total working hours.
+- Attendance status.
+- Relevant notes if available.
+
+Provide date filtering, pagination where appropriate, and responsive layouts.
+
+Employees should only be able to access their own attendance records unless their role explicitly permits broader access.
+
+## 7. Leave Statistics
+
+Implement HR leave statistics integrated with the existing leave management system.
+
+Provide statistics such as:
+
+- Total leave requests.
+- Approved leaves.
+- Pending leaves.
+- Rejected leaves.
+- Leave usage by employee.
+- Leave usage by department.
+- Leave type statistics.
+- Monthly leave statistics.
+- Leave balance summaries.
+
+Use actual leave requests and existing leave balance data.
+
+Ensure rejected or pending leave requests are not incorrectly counted as approved leave usage.
+
+## 8. HR Reports & Dashboard
+
+Enhance the HR dashboard with attendance and leave analytics.
+
+Implement useful summary cards, tables and charts where appropriate, including:
+
+- Total employees.
+- Present employees.
+- Absent employees.
+- Employees on approved leave.
+- Late employees.
+- Monthly attendance percentage.
+- Total leave requests.
+- Approved/pending/rejected leave summaries.
+- Department-wise attendance statistics.
+- Monthly attendance trends.
+- Leave usage trends.
+
+Use real database data and efficient queries.
+
+Do not use fake or static chart values.
+
+Ensure dashboard calculations are accurate and consistent with the underlying attendance and leave records.
+
+## 9. Excel Reports
+
+Implement Excel report export functionality.
+
+Allow authorized users to export attendance and HR reports to Excel.
+
+Include relevant data such as:
+
+- Employee name.
+- Employee ID where available.
+- Department.
+- Attendance date.
+- Check-in time.
+- Check-out time.
+- Working hours.
+- Attendance status.
+- Monthly summaries.
+- Leave statistics where appropriate.
+
+Support relevant date/month/department filters before exporting.
+
+Generate properly structured Excel files with readable headers, appropriate column widths and organized data.
+
+Ensure exported data matches the selected filters.
+
+Use an appropriate existing library if available or add a suitable dependency only when necessary.
+
+## 10. PDF Reports
+
+Implement PDF report generation.
+
+Allow authorized HR/Admin users to generate downloadable PDF reports for:
+
+- Daily attendance.
+- Monthly attendance.
+- Individual employee attendance.
+- Department-wise attendance.
+- Leave statistics.
+- HR summaries.
+
+PDF reports should contain:
+
+- Report title.
+- Date or reporting period.
+- Relevant employee/department information.
+- Attendance or leave data.
+- Summary statistics where applicable.
+- Clean and professional formatting.
+
+Ensure the reports are readable and suitable for HR documentation.
+
+Do not generate PDFs containing unauthorized employee information.
+
+## 11. Search, Filters & UI
+
+Enhance the attendance and HR reporting interface.
+
+Implement:
+
+- Employee search.
+- Department filtering.
+- Attendance status filtering.
+- Date filtering.
+- Month/year selection.
+- Clear filters.
+- Pagination where appropriate.
+- Loading states.
+- Empty states.
+- Error states.
+- Responsive tables.
+- Export buttons.
+
+Keep the UI consistent with the existing Leave Management System.
+
+Ensure the functionality works on desktop, tablet and mobile.
+
+## 12. Database & Security
+
+Inspect and update the existing database structure only where necessary.
+
+Ensure:
+
+- Attendance records are stored correctly.
+- Attendance records are linked to employees.
+- Check-in/check-out operations are secure.
+- Duplicate records are prevented where appropriate.
+- Employee permissions are respected.
+- HR/Admin permissions are respected.
+- Employee attendance privacy is maintained.
+- Leave statistics use correct data.
+- Excel/PDF exports respect authorization.
+- Supabase RLS policies are maintained or strengthened.
+- No service-role key is exposed in the frontend.
+
+Do not weaken existing security policies.
+
+## 13. Performance
+
+Keep the attendance and reporting module performant.
+
+- Avoid unnecessary database queries.
+- Do not load entire attendance datasets unnecessarily.
+- Use efficient filtering and pagination.
+- Reuse existing services.
+- Optimize report generation where appropriate.
+- Avoid unnecessary component re-renders.
+- Use database aggregation where practical.
+- Maintain proper loading and error handling.
+
+## 14. Testing & Validation
+
+Test the complete attendance and reporting functionality.
+
+Verify:
+
+- Employee check-in.
+- Employee check-out.
+- Duplicate check-in prevention.
+- Invalid checkout prevention.
+- Attendance status.
+- Attendance history.
+- Monthly attendance.
+- Daily attendance.
+- Employee attendance filtering.
+- Department filtering.
+- Leave statistics.
+- Dashboard calculations.
+- Excel export.
+- PDF export.
+- Permissions.
+- RLS.
+- Responsive UI.
+- Error handling.
+
+Also verify that existing Milestones 1–4 remain functional:
+
+- Domain/deployment.
+- Employee management.
+- Department management.
+- Designation management.
+- Employee onboarding.
+- Leave policy management.
+- Leave balances.
+- Holiday configuration.
+- Leave application.
+- Manager approval.
+- HR approval.
+- Rejection comments.
+- Approval history.
+
+Fix all regression issues discovered during testing.
+
+## 15. Final Verification
+
+Before completing Milestone 5:
+
+- Run typecheck/lint if configured.
+- Run the production build.
+- Fix all build errors.
+- Fix runtime errors caused by implementation.
+- Verify database operations.
+- Verify attendance calculations.
+- Verify leave statistics.
+- Verify Excel/PDF generation.
+- Verify security and permissions.
+- Test the main workflows.
+- Ensure all existing functionality remains intact.
+
+## Final Report
+
+After completing the implementation, provide only a concise final report containing:
+
+1. Attendance functionality implemented.
+2. Check-in/check-out functionality.
+3. Monthly attendance records.
+4. Leave statistics.
+5. Excel/PDF reports.
+6. Database and security changes.
+7. Testing performed.
+8. Build/typecheck status.
+9. Any important limitations.
+
+Do not provide progress updates while working. Return the final report only after the implementation and verification are complete.

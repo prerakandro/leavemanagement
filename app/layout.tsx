@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { Toaster } from "sonner";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const appFont = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-app", display: "swap" });
 export const metadata: Metadata = { title: "Leave Management System", description: "Employee leave management" };
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body className={`${inter.variable} font-sans`}><Toaster richColors position="top-right" />{children}</body></html>;
+  return <html lang="en"><body className={`${appFont.variable} font-sans`}><Toaster richColors position="top-right" />{children}</body></html>;
 }
