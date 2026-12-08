@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Button } from "./ui/button";
 import { Card, EmptyState, Skeleton } from "./ui/primitives";
 import type { BalanceSummary } from "@/lib/shared/leave-policy";
+import AttendanceWidget from "./attendance-widget";
+import { TodayAttendanceCards } from "./attendance-ui";
 import { LeaveRequestDrawer, LeaveStatusBadge, type LeaveRequestView } from "./leave-request-detail";
 
 type Leave = Pick<LeaveRequestView, "id" | "leaveType" | "leaveTypeName" | "startDate" | "endDate" | "status" | "stage">;
@@ -71,6 +73,9 @@ export default function LeaveDashboard({ role }: { role: string }) {
         </div>
         <Link href="/dashboard/apply"><Button><Plus className="h-4 w-4" />Apply for leave</Button></Link>
       </div>
+
+      <AttendanceWidget showHistoryLink />
+      {role === "HR" && <TodayAttendanceCards href="/dashboard/hr-attendance" />}
 
       {awaiting && <Card className="animate-fade-in overflow-hidden border-indigo-200">
         <div className="flex flex-col gap-3 bg-indigo-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
